@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 일주일 채우기</title>
+  <style>
+    :root {
+      --cell-size: 25px;
+    }
+
+    body {
+      font-family: "Pretendard", sans-serif;
+      text-align: center;
+      background-color: #fafafa;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 { margin-bottom: 10px; font-size: 1.4rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(13, var(--cell-size));
+      grid-gap: 3px;
+      justify-content: center;
+      margin: 20px auto;
+      width: fit-content;
+      transition: all 0.3s ease;
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      background-color: #fff;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      transition: background-color 0.2s;
+      position: relative;
+    }
+
+    .cell:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 110%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0,0,0,0.75);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .controls {
+      margin: 20px auto;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.95rem;
+    }
+
+    input {
+      width: 60px;
+      text-align: center;
+      padding: 5px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .time-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button {
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+
+    button:hover { background-color: #357ABD; }
+
+    .result {
+      margin-top: 20px;
+      font-size: 1.05rem;
+      line-height: 1.6;
+      padding: 0 15px;
+    }
+
+    /* 색상 정의 */
+    .sleep { background-color: #9b59b6; }
+    .school { background-color: #3498db; }
+    .academy { background-color: #2ecc71; }
+    .mealtime { background-color: #f39c12; }
+    .wash { background-color: #e67e22; }
+    .media { background-color: #e74c3c; }
+    .free { background-color: #f7dc6f; }
+
+    /* 🎯 반응형 디자인 */
+    @media (max-width: 768px) {
+      :root {
+        --cell-size: 18px;
+      }
+      h1 { font-size: 1.2rem; }
+      .controls {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      button {
+        width: 80%;
+        max-width: 300px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      :root {
+        --cell-size: 15px;
+      }
+      input { width: 50px; }
+      .result { font-size: 0.95rem; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <h1>🕒 나의 일주일 채우기</h1>
+  <p>168시간(13×13칸)으로 나의 일주일을 시각화해보세요!</p>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="controls">
+    <label>수면(시간): <input type="number" id="sleep" value="8" min="0" max="24"></label>
+    <label>학교(시간): <input type="number" id="school" value="6" min="0" max="24"></label>
+    <label>학원(시간): <input type="number" id="academy" value="2" min="0" max="24"></label>
+    <div class="time-group">
+      <label>스마트폰(시간): <input type="number" id="phoneHour" value="2" min="0" max="24"></label>
+      <label>분: <input type="number" id="phoneMin" value="30" min="0" max="59"></label>
+    </div>
+  </div>
+
+  <button onclick="visualize()">시각화하기 ▶</button>
+
+  <div class="result" id="result"></div>
+
+  <script>
+    // 13x13 grid 생성
+    const grid = document.getElementById('grid');
+    for (let i = 0; i < 169; i++) {
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      grid.appendChild(cell);
+    }
+
+    function visualize() {
+      const sleep = Number(document.getElementById('sleep').value);
+      const school = Number(document.getElementById('school').value);
+      const academy = Number(document.getElementById('academy').value);
+      const phoneHour = Number(document.getElementById('phoneHour').value);
+      const phoneMin = Number(document.getElementById('phoneMin').value);
+      const phone = phoneHour + phoneMin / 60;
+
+      // 자동 포함: 밥 + 씻기
+      const meal = 14; // 일주일 기준 14시간
+      const wash = 7;  // 일주일 기준 7시간
+
+      const sleepTotal = sleep * 7;
+      const schoolTotal = school * 7;
+      const academyTotal = academy * 7;
+      const phoneTotal = phone * 7;
+
+      const fixedTotal = sleepTotal + schoolTotal + academyTotal + meal + wash;
+      const totalUsed = fixedTotal + phoneTotal;
+      const freeHours = 168 - fixedTotal; // 휴식시간
+      const freeAfterMedia = 168 - totalUsed; // 미디어 사용 후 남은 자유시간
+
+      const cells = document.querySelectorAll('.cell');
+      cells.forEach(c => {
+        c.className = 'cell';
+        c.removeAttribute('data-tooltip');
+      });
+
+      let index = 0;
+      const fill = (count, className, tooltip) => {
+        for (let i = 0; i < count && index < 168; i++, index++) {
+          cells[index].classList.add(className);
+          cells[index].setAttribute('data-tooltip', tooltip);
+        }
+      };
+
+      fill(sleepTotal, 'sleep', `수면 (${sleep}h/일)`);
+      fill(schoolTotal, 'school', `학교 (${school}h/일)`);
+      fill(academyTotal, 'academy', `학원 (${academy}h/일)`);
+      fill(meal, 'mealtime', `식사시간 (2h/일)`);
+      fill(wash, 'wash', `씻는시간 (1h/일)`);
+      fill(phoneTotal, 'media', `미디어 (${phoneHour}h ${phoneMin}m/일)`);
+      fill(168 - index, 'free', '자유시간');
+
+      // 🎯 평가 로직
+      const phoneRatio = (phoneTotal / freeHours) * 100;
+      const phonePerDay = phoneTotal / 7;
+      let feedback = "";
+
+      // 1️⃣ 휴식시간 대비 미디어 비율
+      if (phoneRatio <= 30) {
+        feedback = "🌿 휴식시간 중 미디어 사용이 균형 잡혀 있어요.";
+      } else if (phoneRatio <= 60) {
+        feedback = "⚖️ 휴식의 절반 정도를 미디어에 쓰고 있어요. 다른 활동도 시도해보면 좋아요.";
+      } else if (phoneRatio <= 80) {
+        feedback = "⚠️ 휴식의 대부분이 미디어예요. 조금 줄여보는 게 어때요?";
+      } else {
+        feedback = "🚨 거의 모든 휴식이 미디어예요. ‘디지털 휴식’을 가져보세요.";
+      }
+
+     // 2️⃣ 절대 기준(시간)으로 보정 — 최종 한 문장만 출력
+      if (phonePerDay >= 3) {
+        feedback = "🚨 미디어에 영혼을 뺏긴 그대를 위해 치얼쓰..."
+      } else if (phonePerDay > 1.5 && phonePerDay <= 2 && phoneRatio <= 60) {
+        feedback = "🙂 과하지는 않지만, 나를 위해 조금씩 줄여나가 볼까요?";
+      } else if (phonePerDay > 2) {
+        feedback = "⚠️ 하루 미디어 이용 시간이 2시간을 넘어가요. 조금만 줄여보는 게 어때요?";
+      }
+
+      document.getElementById('result').innerHTML = `
+        <b>총 168시간 중</b><br>
+        • 수면: ${sleepTotal}시간<br>
+        • 학교: ${schoolTotal}시간<br>
+        • 학원: ${academyTotal}시간<br>
+        • 식사+씻기: ${meal + wash}시간<br>
+        • 미디어: ${phoneTotal.toFixed(1)}시간<br>
+        • 남은 자유시간: ${freeAfterMedia.toFixed(1)}시간<br><br>
+        <b>${feedback}</b>
+      `;
+    }
+  </script>
+
+</body>
+</html>
